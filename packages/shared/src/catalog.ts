@@ -55,10 +55,13 @@ export interface SamplingDefaults {
   minP: number;
 }
 
+/** Union fermée : ajouter une entreprise sans son logo devient une erreur de compilation. */
+export type Publisher = 'Alibaba' | 'Mistral AI' | 'Z.ai';
+
 export interface ModelCard {
   id: string;
   name: string;
-  publisher: string;
+  publisher: Publisher;
   released: string;
   license: string;
   summary: string;

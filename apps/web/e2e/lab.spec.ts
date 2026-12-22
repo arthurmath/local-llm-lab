@@ -46,6 +46,19 @@ test('change de moteur et de modèle, et garde le choix après rechargement', as
   await expect(settings(page).getByRole('radio', { name: /Qwen3\.5 9B/ })).toBeChecked();
 });
 
+test("affiche le logo de l'entreprise à gauche de chaque modèle", async ({ page }) => {
+  for (const [publisher, model] of [
+    ['Mistral AI', 'Ministral 3 14B'],
+    ['Alibaba', 'Qwen3.5 9B'],
+    ['Z.ai', 'GLM-4.7-Flash'],
+  ] as const) {
+    const logo = await settings(page).locator(`[data-publisher="${publisher}"]`).boundingBox();
+    const name = await settings(page).getByText(model, { exact: true }).boundingBox();
+    if (!logo || !name) throw new Error(`Logo ou nom absent pour ${model}`);
+    expect(logo.x + logo.width).toBeLessThan(name.x);
+  }
+});
+
 test('réfléchit dans la limite du budget', async ({ page }) => {
   await settings(page).getByText('Qwen3.5 9B', { exact: true }).click();
   await settings(page).getByText('Courte', { exact: true }).click();

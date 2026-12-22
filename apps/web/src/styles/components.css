@@ -267,7 +267,10 @@ input[type='checkbox'] {
 }
 
 .model-options label > span {
-  display: block;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
   padding: 8px 12px;
   border: 1px solid transparent;
   border-radius: var(--radius);
@@ -292,6 +295,12 @@ input[type='checkbox'] {
 .model-options small {
   display: block;
   line-height: 1.4;
+}
+
+.model-options .publisher-logo {
+  grid-row: span 2;
+  width: 24px;
+  height: 24px;
 }
 
 .model-options strong {

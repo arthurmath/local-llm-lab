@@ -4,6 +4,7 @@ import { formatParams } from '../lib/format.ts';
 import { useLab } from '../lib/lab-context.tsx';
 import { Segmented } from './controls.tsx';
 import { EngineMark } from './engine-mark.tsx';
+import { PublisherLogo } from './publisher-logo.tsx';
 
 interface ModelPickerProps {
   model: ModelCard;
@@ -36,6 +37,7 @@ export function ModelPicker({ model, build, onChange }: ModelPickerProps) {
                   onChange={() => target && onChange(target)}
                 />
                 <span>
+                  <PublisherLogo publisher={candidate.publisher} />
                   <strong>{candidate.name}</strong>
                   <small>
                     {target
