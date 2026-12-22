@@ -472,14 +472,22 @@ tbody th {
 
 /* Architecture en direct */
 
-.pipeline {
+.topbar {
   display: flex;
   align-items: center;
-  gap: 0 10px;
-  flex-wrap: wrap;
+  gap: 16px;
   padding: 12px 24px;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
+}
+
+.pipeline {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0 10px;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .node {
@@ -525,6 +533,12 @@ tbody th {
 
 .node .node-actions {
   display: flex;
+}
+
+/* Le carré remplit tout son cadre : à taille égale, il paraît plus gros que les autres icônes. */
+.node-actions svg.lucide-square {
+  width: 0.9375rem;
+  height: 0.9375rem;
 }
 
 .node-gpu > div {

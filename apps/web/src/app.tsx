@@ -11,6 +11,7 @@ import {
 import { useEffect, useState, type ReactNode } from 'react';
 import { ErrorNote } from './components/controls.tsx';
 import { Pipeline } from './components/pipeline.tsx';
+import { ThemeButton } from './components/theme-button.tsx';
 import { getJson } from './lib/api.ts';
 import { LabProvider, useLab } from './lib/lab-context.tsx';
 import { hrefOf, PAGES, useRoute, type PageId } from './lib/route.ts';
@@ -131,7 +132,10 @@ function Shell() {
             Moteurs simulés : les réponses et les mesures ne viennent pas d’un vrai modèle.
           </p>
         ) : null}
-        <Pipeline />
+        <div className="topbar">
+          <Pipeline />
+          <ThemeButton />
+        </div>
         <main id="contenu" tabIndex={-1}>
           {/* Une page visitée reste montée : changer d'onglet ne coupe ni une réponse ni un test de charge. */}
           {PAGES.filter((id) => visited.has(id)).map((id) => (

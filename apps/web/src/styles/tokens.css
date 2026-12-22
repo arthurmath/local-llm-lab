@@ -25,3 +25,13 @@
   --body: 0.9375rem;
   --radius: 8px;
 }
+
+/* Thème choisi à la main. Le build compile light-dark() en variables liées à ces règles :
+   un color-scheme posé en style depuis le script resterait sans effet. */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}

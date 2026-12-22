@@ -197,3 +197,37 @@ test('ne fait jamais défiler le document, seulement ses zones internes', async 
     expect.soft(overflow, `défilement du document sur ${label}`).toBeLessThanOrEqual(0);
   }
 });
+
+test('change de thème en haut à droite, et garde le choix après rechargement', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  const button = page.getByRole('button', { name: /^Thème :/ });
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const light = 'rgb(243, 244, 244)';
+  const dark = 'rgb(15, 16, 17)';
+
+  await expect(button).toHaveAccessibleName(/^Thème : système/);
+  await expect.poll(background).toBe(light);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect.poll(background).toBe(dark);
+
+  await button.click();
+  await expect(button).toHaveAccessibleName(/^Thème : clair/);
+  await expect.poll(background).toBe(light);
+
+  await page.emulateMedia({ colorScheme: 'light' });
+  await button.click();
+  await expect(button).toHaveAccessibleName(/^Thème : sombre/);
+  await expect.poll(background).toBe(dark);
+  await page.reload();
+  await expect(button).toHaveAccessibleName(/^Thème : sombre/);
+  await expect.poll(background).toBe(dark);
+
+  await button.click();
+  await expect(button).toHaveAccessibleName(/^Thème : système/);
+  await expect.poll(background).toBe(light);
+
+  const box = await button.boundingBox();
+  const width = page.viewportSize()?.width ?? 0;
+  if (!box) throw new Error('Bouton de thème sans boîte');
+  expect(width - (box.x + box.width)).toBeLessThanOrEqual(24);
+});
