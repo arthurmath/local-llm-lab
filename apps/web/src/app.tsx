@@ -121,7 +121,7 @@ function Shell() {
         <p className="machine">
           {catalog.hardware.chip}
           <span className="num">
-            {Math.round(catalog.hardware.bandwidthBytesPerSecond / 1e9)} Go/s de mémoire
+            Bande passante : {Math.round(catalog.hardware.bandwidthBytesPerSecond / 1e9)} Go/s
           </span>
         </p>
       </nav>
