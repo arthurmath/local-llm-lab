@@ -17,7 +17,6 @@ import { defaultSampling, defaultSettings } from '../lib/preferences.ts';
 
 const SUGGESTIONS = [
   'Explique le KV cache comme si je découvrais les LLM.',
-  'Combien y a-t-il de lettres « r » dans « fraise » ?',
   'Écris une fonction TypeScript qui calcule un p95.',
 ];
 /** Assez de candidats pour lire l'hésitation du modèle, sans alourdir le flux. */
@@ -206,7 +205,7 @@ export function ChatPage() {
             onThinking={(level) => lab.update({ thinking: level })}
           />
           <Switch
-            label="Montrer les hésitations"
+            label="Montrer les distributions"
             checked={preferences.showProbabilities}
             onChange={(showProbabilities) => lab.update({ showProbabilities })}
             hint="Surligne les tokens sur lesquels le modèle a hésité."

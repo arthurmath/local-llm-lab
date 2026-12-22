@@ -81,12 +81,12 @@ Pour chaque token, le GPU relit tous les poids actifs. C'est donc la bande passa
 
 ## Code
 
-- `packages/shared` : contrats d'API et calculs purs (capacité, statistiques, échantillonnage, quantisation).
-- `apps/server/src/entities` et `services` : logique métier, sans dépendance à un moteur précis.
+- `apps/server/src/services` : logique métier, sans dépendance à un moteur précis.
 - `apps/server/src/infra` : adaptateurs vLLM, Ollama, système et fichiers.
 - `apps/server/src/models` : un fichier par modèle, avec ses caractéristiques. C'est là qu'on en ajoute un.
 - `apps/server/src/prompts` : les prompts, en markdown.
 - `apps/web` : l'interface React.
+- `packages/shared` : contrats d'API et calculs purs (capacité, statistiques, échantillonnage, quantisation).
 
 ## Vérifier
 

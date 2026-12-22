@@ -70,7 +70,7 @@ test('joint une image seulement quand le modèle sait la lire', async ({ page })
 });
 
 test('montre les hésitations du modèle, au clavier aussi', async ({ page }) => {
-  await settings(page).getByText('Montrer les hésitations').click();
+  await settings(page).getByText('Montrer les distributions').click();
   await page.getByRole('textbox', { name: 'Message' }).fill('Bonjour');
   await page.keyboard.press('Enter');
   const tokens = page.getByRole('group', { name: /Réponse par token/ });
@@ -168,4 +168,19 @@ test('reste utilisable sur un téléphone', async ({ page }) => {
   await expect(settings(page)).toBeHidden();
   await page.getByRole('button', { name: 'Réglages' }).click();
   await expect(settings(page)).toBeVisible();
+});
+
+test('ne fait jamais défiler le document, seulement ses zones internes', async ({ page }) => {
+  // Fenêtre basse : le contenu des panneaux dépasse forcément.
+  await page.setViewportSize({ width: 1280, height: 500 });
+  // Ollama ajoute un sélecteur en bas du panneau de Discuter.
+  await settings(page).getByText('Ollama', { exact: true }).click();
+  await expect(settings(page).getByText('Précision du KV cache')).toBeVisible();
+  for (const label of ['Discuter', 'Comparer', 'Charge', 'Mémoire', 'Modèles', 'Concepts']) {
+    const link = page.getByRole('link', { name: label, exact: true });
+    await link.click();
+    await expect(link).toHaveAttribute('aria-current', 'page');
+    const overflow = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+    expect.soft(overflow, `défilement du document sur ${label}`).toBeLessThanOrEqual(0);
+  }
 });
