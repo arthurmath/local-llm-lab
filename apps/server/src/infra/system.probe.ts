@@ -24,19 +24,29 @@ const FALLBACK_BANDWIDTH_GB = 100;
 const GPU_BUDGET_SCRIPT =
   'ObjC.import("Metal"); String(Number($.MTLCreateSystemDefaultDevice().recommendedMaxWorkingSetSize))';
 
+/** Sous la seconde du flux live, pour que chaque client reçoive quand même une mesure fraîche. */
+const SHARED_READ_MS = 500;
+/** macOS renvoie 0 % à qui relit le compteur moins de 10 ms environ après un autre lecteur. */
+const ZERO_CONFIRM_MS = 60;
+
+type CommandReader = (command: string, args: string[]) => Promise<string>;
+
 export class MacSystemProbe implements SystemProbe {
   readonly #bandwidthOverrideGb: number | undefined;
+  readonly #read: CommandReader;
+  #shared: { startedAt: number; stats: Promise<SystemStats> } | null = null;
 
-  constructor(bandwidthOverrideGb?: number) {
+  constructor(bandwidthOverrideGb?: number, read: CommandReader = output) {
     this.#bandwidthOverrideGb = bandwidthOverrideGb;
+    this.#read = read;
   }
 
   async hardware(): Promise<Hardware> {
     const [chip, memory, budget, accelerator] = await Promise.all([
-      output('sysctl', ['-n', 'machdep.cpu.brand_string']),
-      output('sysctl', ['-n', 'hw.memsize']),
-      output('osascript', ['-l', 'JavaScript', '-e', GPU_BUDGET_SCRIPT]),
-      output('ioreg', ['-r', '-d', '1', '-c', 'IOAccelerator']),
+      this.#read('sysctl', ['-n', 'machdep.cpu.brand_string']),
+      this.#read('sysctl', ['-n', 'hw.memsize']),
+      this.#read('osascript', ['-l', 'JavaScript', '-e', GPU_BUDGET_SCRIPT]),
+      this.#accelerator(),
     ]);
     const memoryBytes = Number(memory);
     if (!chip || !Number.isFinite(memoryBytes) || memoryBytes <= 0) {
@@ -54,12 +64,29 @@ export class MacSystemProbe implements SystemProbe {
     };
   }
 
-  async stats(): Promise<SystemStats> {
+  /** Une seule lecture pour tous les onglets ouverts : simultanées, elles se voleraient le compteur GPU. */
+  stats(): Promise<SystemStats> {
+    const now = Date.now();
+    if (!this.#shared || now - this.#shared.startedAt >= SHARED_READ_MS) {
+      this.#shared = { startedAt: now, stats: this.#measure() };
+    }
+    return this.#shared.stats;
+  }
+
+  async #measure(): Promise<SystemStats> {
     const [accelerator, sysctl] = await Promise.all([
-      output('ioreg', ['-r', '-d', '1', '-c', 'IOAccelerator']),
-      output('sysctl', ['kern.memorystatus_level', 'vm.swapusage']),
+      this.#accelerator(),
+      this.#read('sysctl', ['kern.memorystatus_level', 'vm.swapusage']),
     ]);
-    return parseSystemStats(accelerator, sysctl);
+    const stats = parseSystemStats(accelerator, sysctl);
+    if (stats.gpuUtilization !== 0) return stats;
+    // Un autre outil (Stats, Moniteur d'activité) a pu lire juste avant : un vrai 0 % se confirme.
+    await new Promise((resolve) => setTimeout(resolve, ZERO_CONFIRM_MS));
+    return parseSystemStats(await this.#accelerator(), sysctl);
+  }
+
+  #accelerator(): Promise<string> {
+    return this.#read('ioreg', ['-r', '-d', '1', '-c', 'IOAccelerator']);
   }
 }
 

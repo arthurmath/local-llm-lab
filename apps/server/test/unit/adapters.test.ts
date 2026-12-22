@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { DEFAULT_ENGINE_SETTINGS } from '@lab/shared';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readConfig } from '../../src/config.ts';
 import { parseOllamaLine, toOllamaBody } from '../../src/infra/ollama.engine.ts';
-import { parseSystemStats } from '../../src/infra/system.probe.ts';
+import { MacSystemProbe, parseSystemStats } from '../../src/infra/system.probe.ts';
 import { parseVllmMetrics, toVllmBody, vllmArgs, VllmStreamParser } from '../../src/infra/vllm.engine.ts';
 import type { EngineChunk } from '../../src/services/engine.port.ts';
 import {
@@ -215,6 +215,41 @@ describe('mesures lues chez les autres', () => {
       freeMemoryRatio: null,
       swapUsedBytes: null,
     });
+  });
+});
+
+describe('MacSystemProbe', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  /** Sert les valeurs du compteur GPU dans l'ordre des lectures. */
+  const probeReading = (...percents: number[]) => {
+    let reads = 0;
+    const probe = new MacSystemProbe(undefined, (command) =>
+      Promise.resolve(command === 'ioreg' ? `"Device Utilization %"=${percents[reads++]}` : ''),
+    );
+    return { probe, reads: () => reads };
+  };
+  const utilizationOf = async (stats: ReturnType<MacSystemProbe['stats']>) => {
+    await vi.advanceTimersByTimeAsync(100);
+    return (await stats).gpuUtilization;
+  };
+
+  it('partage une seule lecture entre les clients simultanés, puis la renouvelle', async () => {
+    const { probe, reads } = probeReading(98, 50);
+    const clients = [probe.stats(), probe.stats(), probe.stats()];
+    expect(await Promise.all(clients.map(utilizationOf))).toEqual([0.98, 0.98, 0.98]);
+    expect(reads()).toBe(1);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(await utilizationOf(probe.stats())).toBe(0.5);
+  });
+
+  it('écarte un 0 % dû à la lecture d’un autre outil', async () => {
+    expect(await utilizationOf(probeReading(0, 97).probe.stats())).toBe(0.97);
+  });
+
+  it('garde un 0 % confirmé', async () => {
+    expect(await utilizationOf(probeReading(0, 0).probe.stats())).toBe(0);
   });
 });
 
