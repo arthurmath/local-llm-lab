@@ -1,0 +1,8 @@
+node_modules
+dist
+/data
+apps/web/src/data/*.json
+package-lock.json
+test-results
+playwright-report
+*.md

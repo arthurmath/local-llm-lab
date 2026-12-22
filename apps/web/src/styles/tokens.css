@@ -1,0 +1,27 @@
+:root {
+  color-scheme: light dark;
+
+  --page: light-dark(#f3f4f4, #0f1011);
+  --surface: light-dark(#ffffff, #18191a);
+  --fill: light-dark(#e9ebeb, #26282a);
+  --line: light-dark(#dcdfe0, #2d3032);
+  --ink: light-dark(#191919, #efefef);
+  --soft: light-dark(#5a5f62, #a5aaad);
+  --muted: light-dark(#8b9093, #74797c);
+  --bad: light-dark(#b8292a, #ff8f8f);
+  --bad-fill: light-dark(#fdecec, #351a1b);
+
+  /* Une couleur par moteur, partout la même. Aucune autre partie de l'interface ne les emploie. */
+  --vllm: light-dark(#257de0, #338ced);
+  --ollama: light-dark(#f47230, #e76624);
+  /* KV cache et hésitation du modèle. */
+  --kv: light-dark(#00b894, #00a888);
+  --doubt: light-dark(#f2a600, #d28e05);
+
+  --sans: 'Instrument Sans Variable', system-ui, sans-serif;
+  --mono: 'Spline Sans Mono', ui-monospace, monospace;
+
+  --small: 0.8125rem;
+  --body: 0.9375rem;
+  --radius: 8px;
+}

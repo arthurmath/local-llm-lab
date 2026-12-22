@@ -1,0 +1,16 @@
+{
+  "name": "@lab/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch-path=src --watch-path=../../packages/shared/src src/main.ts",
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@lab/shared": "*",
+    "fastify": "^5.12.10",
+    "zod": "^4.6.7"
+  }
+}
