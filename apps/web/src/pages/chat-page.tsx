@@ -99,9 +99,9 @@ export function ChatPage() {
         >
           {turns.length === 0 ? (
             <div className="thread-empty">
-              <h1>Parle à un modèle qui tourne chez toi</h1>
+              <h1>Chat avec un modèle local</h1>
               <p>
-                Chaque réponse affiche son débit, son TTFT et sa latence. Change un réglage, renvoie la
+                Le débit, TTFT et latence sont affichés après chaque message. Change un réglage, renvoie la
                 question, regarde ce qui bouge.
               </p>
               <ul>
