@@ -1,5 +1,13 @@
-import type { BenchmarkEvent, BenchmarkRequest, BenchmarkRun, LevelResult, RequestTrace } from '@lab/shared';
+import type {
+  BenchmarkEvent,
+  BenchmarkRequest,
+  BenchmarkRun,
+  CatalogResponse,
+  LevelResult,
+  RequestTrace,
+} from '@lab/shared';
 import { streamEvents } from './api.ts';
+import { findBuild } from './preferences.ts';
 
 export interface BenchmarkProgress {
   phase: 'loading' | 'running' | 'done' | 'stopped' | 'error';
@@ -62,6 +70,23 @@ export async function runBenchmark(
     );
   }
   return current;
+}
+
+/**
+ * Essais affichés sans choix de l'utilisateur : le plus récent face au dernier de l'autre moteur, de préférence
+ * sur le même modèle pour que seul le moteur change. `runs` va du plus récent au plus ancien.
+ */
+export function defaultComparison(catalog: CatalogResponse, runs: readonly BenchmarkRun[]): BenchmarkRun[] {
+  const [latest] = runs;
+  if (!latest) return [];
+  const reference = findBuild(catalog, latest.buildId);
+  if (!reference) return [latest];
+  const rivals = runs.flatMap((run) => {
+    const found = findBuild(catalog, run.buildId);
+    return found && found.build.engine !== reference.build.engine ? [{ run, modelId: found.model.id }] : [];
+  });
+  const rival = rivals.find(({ modelId }) => modelId === reference.model.id) ?? rivals[0];
+  return rival ? [latest, rival.run] : [latest];
 }
 
 /** Marge : le prompt du test est calibré à quelques tokens près. */

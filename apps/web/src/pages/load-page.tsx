@@ -15,7 +15,7 @@ import { Legend, LineChart, SeriesKey, type Series } from '../components/line-ch
 import { BuildSelect } from '../components/model-picker.tsx';
 import { Waterfall } from '../components/waterfall.tsx';
 import { getJson, remove } from '../lib/api.ts';
-import { contextFor, runBenchmark, type BenchmarkProgress } from '../lib/benchmark.ts';
+import { contextFor, defaultComparison, runBenchmark, type BenchmarkProgress } from '../lib/benchmark.ts';
 import {
   formatDate,
   formatGb,
@@ -40,7 +40,8 @@ export function LoadPage() {
   const [slots, setSlots] = useState<Record<string, number>>({});
   const [progress, setProgress] = useState<BenchmarkProgress | null>(null);
   const [runs, setRuns] = useState<BenchmarkRun[]>([]);
-  const [compared, setCompared] = useState<string[]>([]);
+  /** `null` : aucun choix fait, la page affiche la comparaison par défaut. */
+  const [compared, setCompared] = useState<string[] | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const running = progress?.phase === 'loading' || progress?.phase === 'running';
@@ -86,18 +87,13 @@ export function LoadPage() {
       controller.signal,
       setProgress,
     );
-    const { run } = final;
-    if (!run) return;
+    if (!final.run) return;
     await refresh();
-    // Le nouvel essai reste à l'écran face au dernier essai de l'autre moteur, s'il porte sur le même modèle.
-    const rival = runs.find((other) => {
-      const found = findBuild(catalog, other.buildId);
-      return found?.model.id === model.id && found.build.engine !== build.engine;
-    });
-    setCompared([run.id, ...(rival ? [rival.id] : [])]);
+    // Le nouvel essai est le plus récent : la comparaison par défaut le montre face à l'autre moteur.
+    setCompared(null);
   };
 
-  const shown = compared.length > 0 ? runs.filter((run) => compared.includes(run.id)) : runs.slice(0, 1);
+  const shown = compared ? runs.filter((run) => compared.includes(run.id)) : defaultComparison(catalog, runs);
 
   return (
     <div className="page">

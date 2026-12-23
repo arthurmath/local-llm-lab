@@ -1,5 +1,6 @@
 import {
   DEFAULT_ENGINE_SETTINGS,
+  type BenchmarkRun,
   type CatalogResponse,
   type ChatEvent,
   type GenerationMetrics,
@@ -10,7 +11,12 @@ import { CONCEPTS } from '../../src/data/concepts.ts';
 import { EXPERIMENTS } from '../../src/data/experiments.ts';
 import recorded from '../../src/data/recorded-tokens.json';
 import { getJson, readLines } from '../../src/lib/api.ts';
-import { applyBenchmarkEvent, contextFor, NEW_BENCHMARK } from '../../src/lib/benchmark.ts';
+import {
+  applyBenchmarkEvent,
+  contextFor,
+  defaultComparison,
+  NEW_BENCHMARK,
+} from '../../src/lib/benchmark.ts';
 import { compareRows, formatChange, requestFor } from '../../src/lib/comparison.ts';
 import { historyOf, type Turn } from '../../src/lib/conversation.ts';
 import {
@@ -218,6 +224,25 @@ describe('test de charge', () => {
   it('choisit le plus petit contexte qui contient la requête', () => {
     expect(contextFor(64, 64)).toBe(512);
     expect(contextFor(512, 256)).toBe(1024);
+  });
+
+  it('affiche par défaut le dernier essai de chaque moteur, sur le même modèle si possible', () => {
+    const catalog = {
+      models: ['a', 'b'].map((id) => ({
+        id,
+        builds: ['vllm', 'ollama'].map((engine) => ({ id: `${id}.${engine}`, engine })),
+      })),
+    } as unknown as CatalogResponse;
+    const idsOf = (...buildIds: string[]) =>
+      defaultComparison(
+        catalog,
+        buildIds.map((buildId, index) => ({ id: String(index), buildId }) as BenchmarkRun),
+      ).map(({ id }) => id);
+    expect(idsOf()).toEqual([]);
+    expect(idsOf('a.vllm', 'a.vllm')).toEqual(['0']);
+    expect(idsOf('a.vllm', 'a.vllm', 'b.ollama', 'a.ollama', 'a.ollama')).toEqual(['0', '3']);
+    expect(idsOf('a.ollama', 'b.vllm')).toEqual(['0', '1']);
+    expect(idsOf('retiré', 'a.vllm')).toEqual(['0']);
   });
 
   it('empile les paliers terminés', () => {

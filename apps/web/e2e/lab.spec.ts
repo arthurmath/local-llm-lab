@@ -128,6 +128,11 @@ test('monte en charge de 1 à 32 requêtes et superpose deux essais', async ({ p
   // Les deux essais du même modèle se superposent sans rien cocher.
   await expect(page.getByRole('row', { name: /^32 vLLM/ })).toBeVisible();
 
+  // Au retour sur la page, les deux moteurs sont encore sélectionnés.
+  await page.reload();
+  await expect(page.getByRole('row', { name: /^32 vLLM/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /^32 Ollama/ })).toBeVisible();
+
   await page
     .getByRole('button', { name: /Supprimer l'essai/ })
     .first()
