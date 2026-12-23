@@ -45,7 +45,7 @@ export const EXPERIMENTS: readonly Experiment[] = [
       'Le même modèle, la même question, température 0. Compare le débit et le TTFT, puis les deux textes.',
     lesson:
       'Pour un seul utilisateur, les deux moteurs se valent : ils attendent la même mémoire. Les textes divergent un peu car les poids sont quantisés différemment (GGUF Q4_K_M d’un côté, MLX 4 bits de l’autre). L’écart se creuse avec plusieurs requêtes : va voir la page Charge.',
-    prompt: 'Explique en cinq phrases pourquoi le ciel est bleu.',
+    prompt: 'Explique en quatre phrases pourquoi le ciel est bleu.',
     a: {
       label: 'vLLM',
       buildId: VLLM_MINISTRAL,

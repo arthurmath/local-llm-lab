@@ -6,7 +6,7 @@ const HUGGING_FACE = 'https://huggingface.co';
 export const qwen35: ModelDefinition = {
   card: {
     id: 'qwen3.5-9b',
-    name: 'Qwen3.5 9B',
+    name: 'Qwen 3.5 9B',
     publisher: 'Alibaba',
     released: 'Février 2026',
     license: 'Apache 2.0',

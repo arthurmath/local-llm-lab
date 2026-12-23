@@ -16,7 +16,7 @@ import { useLab } from '../lib/lab-context.tsx';
 import { defaultSampling, defaultSettings } from '../lib/preferences.ts';
 
 const SUGGESTIONS = [
-  'Explique le KV cache comme si je découvrais les LLM.',
+  'Explique le KV cache en cinq phrases.',
   'Écris une fonction TypeScript qui calcule un p95.',
 ];
 /** Assez de candidats pour lire l'hésitation du modèle, sans alourdir le flux. */
@@ -150,7 +150,7 @@ export function ChatPage() {
             imagesBlocked={
               build.vision
                 ? null
-                : `${model.name} ne lit pas les images sur ce moteur. Prends Qwen3.5, ou Ministral sur Ollama.`
+                : `${model.name} ne lit pas les images sur ce moteur. Prends Qwen 3.5, ou Ministral sur Ollama.`
             }
             onSend={send}
             onStop={() => abort.current?.abort()}

@@ -29,6 +29,8 @@ test('discute et affiche les mesures de la réponse', async ({ page }) => {
     await expect(answer.getByText(label, { exact: true })).toBeVisible();
   }
   await expect(answer.getByText(/% des .* théoriques/)).toBeVisible();
+  await expect(answer.getByText(/\d tokens input$/)).toBeVisible();
+  await expect(answer.getByText(/\d tokens output, .*réponse terminée$/)).toBeVisible();
   await expect(pipeline(page).getByText('Ministral 3 14B')).toBeVisible();
   await expect(pipeline(page).getByText('VRAM 9,7 / 19 Go')).toBeVisible();
 });
@@ -41,16 +43,16 @@ test('change de moteur et de modèle, et garde le choix après rechargement', as
   await page.keyboard.press('Enter');
   await expect(pipeline(page).getByText('Ollama', { exact: true })).toBeVisible();
   await expect(settings(page).getByText('En mémoire, prêt à répondre')).toBeVisible();
-  await settings(page).getByText('Qwen3.5 9B', { exact: true }).click();
+  await settings(page).getByText('Qwen 3.5 9B', { exact: true }).click();
   await expect(settings(page).getByRole('radio', { name: 'Ollama' })).toBeDisabled();
   await page.reload();
-  await expect(settings(page).getByRole('radio', { name: /Qwen3\.5 9B/ })).toBeChecked();
+  await expect(settings(page).getByRole('radio', { name: /Qwen 3\.5 9B/ })).toBeChecked();
 });
 
 test("affiche le logo de l'entreprise à gauche de chaque modèle", async ({ page }) => {
   for (const [publisher, model] of [
     ['Mistral AI', 'Ministral 3 14B'],
-    ['Alibaba', 'Qwen3.5 9B'],
+    ['Alibaba', 'Qwen 3.5 9B'],
     ['Z.ai', 'GLM-4.7-Flash'],
   ] as const) {
     const logo = await settings(page).locator(`[data-publisher="${publisher}"]`).boundingBox();
@@ -61,7 +63,7 @@ test("affiche le logo de l'entreprise à gauche de chaque modèle", async ({ pag
 });
 
 test('réfléchit dans la limite du budget', async ({ page }) => {
-  await settings(page).getByText('Qwen3.5 9B', { exact: true }).click();
+  await settings(page).getByText('Qwen 3.5 9B', { exact: true }).click();
   await settings(page).getByText('Courte', { exact: true }).click();
   await page.getByRole('textbox', { name: 'Message' }).fill('Combien de r dans fraise ?');
   await page.getByRole('button', { name: 'Envoyer' }).click();
@@ -72,7 +74,7 @@ test('réfléchit dans la limite du budget', async ({ page }) => {
 test('joint une image seulement quand le modèle sait la lire', async ({ page }) => {
   const attach = page.getByRole('button', { name: 'Joindre une image' });
   await expect(attach).toBeDisabled();
-  await settings(page).getByText('Qwen3.5 9B', { exact: true }).click();
+  await settings(page).getByText('Qwen 3.5 9B', { exact: true }).click();
   await expect(attach).toBeEnabled();
   await page
     .locator('input[type=file]')
@@ -144,6 +146,14 @@ test('recalcule la capacité mémoire quand un paramètre bouge', async ({ page 
   await expect(page.getByText('Les poids seuls dépassent la mémoire')).toBeVisible();
 });
 
+test('regroupe les modèles par famille dans le menu de la page Mémoire', async ({ page }) => {
+  await page.goto('/#/memoire');
+  const groups = page.locator('optgroup');
+  await expect(groups).toHaveCount(3);
+  const labels = await groups.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('label')));
+  expect(labels).toEqual(['Mistral', 'Qwen', 'GLM']);
+});
+
 test('rejoue l’échantillonnage et la quantisation en direct', async ({ page }) => {
   await page.goto('/#/concepts');
   await expect(page.getByText('20 candidats en course sur 20')).toBeVisible();
@@ -163,7 +173,7 @@ test('présente la fiche et les liens des trois modèles', async ({ page }) => {
 });
 
 test('garde une réponse en cours quand on change de page', async ({ page }) => {
-  await settings(page).getByText('Qwen3.5 9B', { exact: true }).click();
+  await settings(page).getByText('Qwen 3.5 9B', { exact: true }).click();
   await settings(page).getByText('Libre', { exact: true }).click();
   await page.getByRole('textbox', { name: 'Message' }).fill('Réfléchis longtemps');
   await page.keyboard.press('Enter');

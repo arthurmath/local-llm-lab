@@ -36,8 +36,8 @@ export function Metrics({ metrics, session }: MetricsProps) {
         title="Temps jusqu'au premier token"
         detail={
           metrics.cachedPromptTokens > 0
-            ? `${formatNumber(metrics.promptTokens)} tokens lus, dont ${formatNumber(metrics.cachedPromptTokens)} en cache`
-            : `${formatNumber(metrics.promptTokens)} tokens de prompt lus`
+            ? `${formatNumber(metrics.promptTokens)} tokens input, dont ${formatNumber(metrics.cachedPromptTokens)} déjà en cache`
+            : `${formatNumber(metrics.promptTokens)} tokens input`
         }
       />
       <Stat
@@ -59,7 +59,7 @@ export function Metrics({ metrics, session }: MetricsProps) {
       <Stat
         label="Total"
         value={formatMs(metrics.totalMs)}
-        detail={`${formatNumber(metrics.outputTokens)} tokens${
+        detail={`${formatNumber(metrics.outputTokens)} tokens output${
           metrics.thinkingTokens > 0 ? `, dont ${formatNumber(metrics.thinkingTokens)} de réflexion` : ''
         }, ${FINISH[metrics.finishReason] ?? metrics.finishReason}`}
       />

@@ -1,4 +1,4 @@
-import { ENGINE_LABELS, type EngineName, type ModelBuild, type ModelCard } from '@lab/shared';
+import { ENGINE_LABELS, type EngineName, type ModelBuild, type ModelCard, type Publisher } from '@lab/shared';
 import { useId } from 'react';
 import { formatParams } from '../lib/format.ts';
 import { useLab } from '../lib/lab-context.tsx';
@@ -92,6 +92,13 @@ export function ModelPicker({ model, build, onChange }: ModelPickerProps) {
   );
 }
 
+/** Titres courts des groupes : les options portent déjà le nom complet du modèle. */
+const GROUP_LABELS: Record<Publisher, string> = {
+  'Mistral AI': 'Mistral',
+  Alibaba: 'Qwen',
+  'Z.ai': 'GLM',
+};
+
 interface BuildSelectProps {
   label: string;
   value: string;
@@ -107,7 +114,7 @@ export function BuildSelect({ label, value, onChange, disabled }: BuildSelectPro
       <span className="field-label">{label}</span>
       <select value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
         {catalog.models.map((model) => (
-          <optgroup key={model.id} label={model.name}>
+          <optgroup key={model.id} label={GROUP_LABELS[model.publisher]}>
             {model.builds.map((build) => (
               <option key={build.id} value={build.id} disabled={!isInstalled(build)}>
                 {model.name}, {ENGINE_LABELS[build.engine]} {build.quantization}

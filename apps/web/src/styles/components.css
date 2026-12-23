@@ -303,6 +303,11 @@ input[type='checkbox'] {
   height: 24px;
 }
 
+/* Tracé plus massif que les autres : réduit pour un poids visuel égal, sans décaler le texte. */
+.model-options .publisher-logo[data-publisher='Z.ai'] {
+  transform: scale(0.88);
+}
+
 .model-options strong {
   font-weight: 600;
 }
@@ -905,7 +910,7 @@ tbody th {
 .candidates code.chosen {
   font-weight: 500;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 5px;
 }
 
 .candidates .out {
