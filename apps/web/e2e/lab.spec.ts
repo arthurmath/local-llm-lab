@@ -183,7 +183,7 @@ test('garde une réponse en cours quand on change de page', async ({ page }) => 
 });
 
 test('détaille la machine quand on clique sur la puce', async ({ page }) => {
-  const machine = page.getByRole('button', { name: 'Apple M5' });
+  const machine = page.getByRole('button', { name: 'Processeur' });
   await expect(page.getByText('Bande passante', { exact: true })).toBeHidden();
   await machine.click();
   const dialog = page.getByRole('dialog', { name: 'Apple M5' });

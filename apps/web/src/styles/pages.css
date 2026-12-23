@@ -54,6 +54,9 @@
 }
 
 .machine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-top: auto;
   padding: 8px 10px;
   border: 0;

@@ -1,4 +1,5 @@
 import type { CpuCluster, Hardware } from '@lab/shared';
+import { Info } from 'lucide-react';
 import { useRef, type ReactNode } from 'react';
 import { formatGb, formatNumber, formatPercent, MISSING } from '../lib/format.ts';
 
@@ -29,7 +30,8 @@ export function MachineInfo({ hardware }: { hardware: Hardware }) {
         title="Voir les caractéristiques de cet ordinateur"
         onClick={() => dialog.current?.showModal()}
       >
-        {hardware.chip}
+        <Info aria-hidden="true" />
+        Processeur
       </button>
       <dialog ref={dialog} className="log-dialog machine-dialog" aria-label={hardware.chip}>
         <header>
