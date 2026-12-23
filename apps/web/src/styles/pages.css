@@ -55,13 +55,57 @@
 
 .machine {
   margin-top: auto;
-  padding: 0 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
   font-size: var(--small);
+  text-align: left;
+  cursor: pointer;
 }
 
-.machine span {
-  display: block;
+.machine:hover {
+  background: var(--line);
+}
+
+.machine-dialog {
+  width: min(520px, calc(100vw - 32px));
+}
+
+.machine-dialog p {
+  margin: 16px 0 0;
+}
+
+.machine-dialog .meter {
+  margin-top: 10px;
+}
+
+.machine-dialog dl {
+  margin: 16px 0 0;
+}
+
+.machine-dialog dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.machine-dialog dt,
+.machine-dialog small {
   color: var(--soft);
+}
+
+.machine-dialog dd {
+  margin: 0;
+  text-align: right;
+}
+
+.machine-dialog small {
+  display: block;
   font-size: 0.75rem;
 }
 

@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import type { Hardware, SystemStats } from '@lab/shared';
+import type { CpuCluster, Hardware, SystemStats } from '@lab/shared';
 import type { SystemProbe } from '../services/system.port.ts';
 
 const run = promisify(execFile);
@@ -29,6 +29,12 @@ const SHARED_READ_MS = 500;
 /** macOS renvoie 0 % à qui relit le compteur moins de 10 ms environ après un autre lecteur. */
 const ZERO_CONFIRM_MS = 60;
 
+/** Les puces Apple ont deux groupes de cœurs, du plus rapide au plus économe. */
+const CPU_CLUSTER_KEYS = [0, 1].flatMap((level) => [
+  `hw.perflevel${level}.name`,
+  `hw.perflevel${level}.physicalcpu`,
+]);
+
 type CommandReader = (command: string, args: string[]) => Promise<string>;
 
 export class MacSystemProbe implements SystemProbe {
@@ -42,11 +48,14 @@ export class MacSystemProbe implements SystemProbe {
   }
 
   async hardware(): Promise<Hardware> {
-    const [chip, memory, budget, accelerator] = await Promise.all([
+    const [chip, memory, budget, accelerator, model, osVersion, cpu] = await Promise.all([
       this.#read('sysctl', ['-n', 'machdep.cpu.brand_string']),
       this.#read('sysctl', ['-n', 'hw.memsize']),
       this.#read('osascript', ['-l', 'JavaScript', '-e', GPU_BUDGET_SCRIPT]),
       this.#accelerator(),
+      this.#read('sysctl', ['-n', 'hw.model']),
+      this.#read('sw_vers', ['-productVersion']),
+      this.#read('sysctl', CPU_CLUSTER_KEYS),
     ]);
     const memoryBytes = Number(memory);
     if (!chip || !Number.isFinite(memoryBytes) || memoryBytes <= 0) {
@@ -55,6 +64,9 @@ export class MacSystemProbe implements SystemProbe {
     const known = APPLE_BANDWIDTH_GB[chip];
     return {
       chip,
+      model: model || null,
+      osVersion: osVersion || null,
+      cpuClusters: parseCpuClusters(cpu),
       gpuCores: numberIn(accelerator, /"gpu-core-count" = (\d+)/),
       memoryBytes,
       // Sans réponse de Metal, 74 % est la part observée sur les Mac de 24 Go.
@@ -100,6 +112,15 @@ export function parseSystemStats(accelerator: string, sysctl: string): SystemSta
     freeMemoryRatio: freePercent === null ? null : freePercent / 100,
     swapUsedBytes: swapMb === null ? null : swapMb * 1024 * 1024,
   };
+}
+
+export function parseCpuClusters(sysctl: string): CpuCluster[] | null {
+  const clusters = [0, 1].flatMap((level) => {
+    const name = new RegExp(`perflevel${level}\\.name: (.+)`).exec(sysctl)?.[1];
+    const cores = numberIn(sysctl, new RegExp(`perflevel${level}\\.physicalcpu: (\\d+)`));
+    return name && cores ? [{ name, cores }] : [];
+  });
+  return clusters.length > 0 ? clusters : null;
 }
 
 function numberIn(text: string, pattern: RegExp): number | null {

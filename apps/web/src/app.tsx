@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ErrorNote } from './components/controls.tsx';
+import { MachineInfo } from './components/machine-info.tsx';
 import { Pipeline } from './components/pipeline.tsx';
 import { ThemeButton } from './components/theme-button.tsx';
 import { getJson } from './lib/api.ts';
@@ -119,12 +120,7 @@ function Shell() {
             );
           })}
         </ul>
-        <p className="machine">
-          {catalog.hardware.chip}
-          <span className="num">
-            Bande passante : {Math.round(catalog.hardware.bandwidthBytesPerSecond / 1e9)} Go/s
-          </span>
-        </p>
+        <MachineInfo hardware={catalog.hardware} />
       </nav>
       <div className="stage">
         {catalog.simulated ? (

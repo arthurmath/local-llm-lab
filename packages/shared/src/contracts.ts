@@ -185,8 +185,18 @@ export type BenchmarkEvent =
   | { type: 'done'; run: BenchmarkRun }
   | { type: 'error'; message: string };
 
+export interface CpuCluster {
+  /** Nom donné par macOS : « Super », « Performance », « Efficiency ». */
+  name: string;
+  cores: number;
+}
+
 export interface Hardware {
   chip: string;
+  /** Identifiant Apple, par exemple « Mac17,3 ». */
+  model: string | null;
+  osVersion: string | null;
+  cpuClusters: CpuCluster[] | null;
   gpuCores: number | null;
   memoryBytes: number;
   /** Mémoire que Metal recommande de ne pas dépasser pour le GPU : la vraie limite sur un Mac. */

@@ -1,4 +1,4 @@
-const MISSING = 'n. d.';
+export const MISSING = 'n. d.';
 
 export function formatNumber(value: number | null | undefined, digits = 0): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return MISSING;

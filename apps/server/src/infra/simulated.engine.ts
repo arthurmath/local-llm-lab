@@ -109,6 +109,12 @@ export class SimulatedProbe implements SystemProbe {
   hardware(): Promise<Hardware> {
     return Promise.resolve({
       chip: 'Apple M5 (simulé)',
+      model: 'Mac17,3',
+      osVersion: '27.3',
+      cpuClusters: [
+        { name: 'Super', cores: 4 },
+        { name: 'Efficiency', cores: 6 },
+      ],
       gpuCores: 10,
       memoryBytes: 25_769_803_776,
       gpuBudgetBytes: 19_069_665_280,

@@ -3,7 +3,7 @@ import { DEFAULT_ENGINE_SETTINGS } from '@lab/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readConfig } from '../../src/config.ts';
 import { parseOllamaLine, toOllamaBody } from '../../src/infra/ollama.engine.ts';
-import { MacSystemProbe, parseSystemStats } from '../../src/infra/system.probe.ts';
+import { MacSystemProbe, parseCpuClusters, parseSystemStats } from '../../src/infra/system.probe.ts';
 import { parseVllmMetrics, toVllmBody, vllmArgs, VllmStreamParser } from '../../src/infra/vllm.engine.ts';
 import type { EngineChunk } from '../../src/services/engine.port.ts';
 import {
@@ -215,6 +215,18 @@ describe('mesures lues chez les autres', () => {
       freeMemoryRatio: null,
       swapUsedBytes: null,
     });
+  });
+});
+
+describe('parseCpuClusters', () => {
+  it('lit les groupes de cœurs, ou null si macOS ne répond pas', () => {
+    const sysctl =
+      'hw.perflevel0.name: Super\nhw.perflevel0.physicalcpu: 4\nhw.perflevel1.name: Efficiency\nhw.perflevel1.physicalcpu: 6';
+    expect(parseCpuClusters(sysctl)).toEqual([
+      { name: 'Super', cores: 4 },
+      { name: 'Efficiency', cores: 6 },
+    ]);
+    expect(parseCpuClusters('')).toBeNull();
   });
 });
 

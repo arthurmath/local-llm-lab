@@ -172,6 +172,19 @@ test('garde une réponse en cours quand on change de page', async ({ page }) => 
   await expect(page.getByRole('article').getByText('Je suis un moteur')).toBeVisible();
 });
 
+test('détaille la machine quand on clique sur la puce', async ({ page }) => {
+  const machine = page.getByRole('button', { name: 'Apple M5' });
+  await expect(page.getByText('Bande passante', { exact: true })).toBeHidden();
+  await machine.click();
+  const dialog = page.getByRole('dialog', { name: 'Apple M5' });
+  await expect(dialog.getByText('24 Go de mémoire unifiée')).toBeVisible();
+  await expect(dialog.getByText('19 Go sont allouables au GPU')).toBeVisible();
+  await expect(dialog.getByText('10 cœurs : 4 super, 6 à haute efficacité')).toBeVisible();
+  await expect(dialog.getByText('153 Go/s')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Fermer' }).click();
+  await expect(dialog).toBeHidden();
+});
+
 test('reste utilisable sur un téléphone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   for (const label of ['Comparer', 'Charge', 'Mémoire', 'Modèles', 'Concepts', 'Discuter']) {
