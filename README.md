@@ -10,9 +10,6 @@ Utilisateur → Application (React + Fastify) → vLLM ou Ollama → GPU
 
 ```bash
 npm install
-```
-
-```bash
 npm start
 ```
 
@@ -25,7 +22,7 @@ Pour développer, `npm run dev` recharge à chaud sur http://localhost:5173.
 | Modèle | Moteur | Particularité | Taille |
 | --- | --- | --- | --- |
 | [Ministral 3 14B](https://huggingface.co/mistralai/Ministral-3-14B-Instruct-2512) | vLLM et Ollama | Le même modèle sur les deux moteurs, pour comparer | 8,4 et 9,1 Go |
-| [Qwen3.5 9B](https://huggingface.co/Qwen/Qwen3.5-9B) | vLLM | Lit les images, réfléchit | 6,0 Go |
+| [Qwen 3.5 9B](https://huggingface.co/Qwen/Qwen3.5-9B) | vLLM | Lit les images, réfléchit | 6,0 Go |
 | [GLM-4.7-Flash](https://huggingface.co/zai-org/GLM-4.7-Flash) | Ollama | Mélange d'experts, réfléchit | 12,9 Go |
 
 Installation depuis zéro (Mac Apple Silicon) :
@@ -115,3 +112,19 @@ Les tests n'ont besoin ni du GPU ni des modèles : ils utilisent des moteurs sim
 - Ministral 3 lit les images avec Ollama, pas avec vLLM : la version Mac de vLLM ne charge que sa partie texte.
 - Ollama réserve au moins 2048 tokens par place aux modèles qui lisent des images. Avec Ministral, 32 places prendraient 20,8 Go : l'app refuse de les lancer sur un Mac de 24 Go.
 - Le KV cache de vLLM est réservé au démarrage. Au-delà de 1,5 Go avec Ministral, un Mac de 24 Go commence à utiliser le disque et tout ralentit.
+
+
+
+Todo : 
+
+Débit théorique vLLM vs Ollama pourquoi différent ? Comment est il calculé ? Ou est il donné dans les model cards ? 	21,1 tok/s	19,5 tok/s
+Dans Comparer, quand on switch d'onglet, l'app efface tous les résultats qu'on a eu, garde les en mémoire. Voire comme pour Charge, fait un run et garde dans l'app les résultats de ce run. 
+Dans la sidebar à droite, indique le nombre de tokens du system prompt.  
+Dans Charge, par défaut, sélectionne (et donc affiche) les run ollama ET vLLM.  
+Dans Mémoire, graphique "26 conversations de 2 000 tokens en même temps", met Tavail entre KV Cache et Reste
+Quelle est la quantification de GLM ? 
+Quel serait le meilleur modèle (intelligence, récence) que je pourrait faire tourner en local pour une conversation ? avec images. 
+Application pour l'inférence locale (Apple M5) : Mistral, Qwen et GLM, sur moteurs vLLM et Ollama. 
+
+
+
