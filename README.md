@@ -124,13 +124,8 @@ npm run record:comparisons
 Todo : 
 
 Débit théorique vLLM vs Ollama pourquoi différent ? Comment est il calculé ? Ou est il donné dans les model cards ? 	21,1 tok/s	19,5 tok/s
-Dans Comparer, quand on switch d'onglet, l'app efface tous les résultats qu'on a eu, garde les en mémoire. Voire comme pour Charge, fait un run et garde dans l'app les résultats de ce run. 
-Dans la sidebar à droite, indique le nombre de tokens du system prompt.  
-Dans Charge, par défaut, sélectionne (et donc affiche) les run ollama ET vLLM.  
-Dans Mémoire, graphique "26 conversations de 2 000 tokens en même temps", met Tavail entre KV Cache et Reste
-Quelle est la quantification de GLM ? 
-Quel serait le meilleur modèle (intelligence, récence) que je pourrait faire tourner en local pour une conversation ? avec images. 
-Application pour l'inférence locale (Apple M5) : Mistral, Qwen et GLM, sur moteurs vLLM et Ollama. 
+Quel serait le meilleur modèle en terme d'intelligence (modèle assez récent) que je pourrait faire tourner en local pour **une** conversation ? avec images. 
+Gemma ?
 
 
 
