@@ -30,6 +30,7 @@ test('discute et affiche les mesures de la réponse', async ({ page }) => {
   }
   await expect(answer.getByText(/% des .* théoriques/)).toBeVisible();
   await expect(pipeline(page).getByText('Ministral 3 14B')).toBeVisible();
+  await expect(pipeline(page).getByText('VRAM 9,7 / 19 Go')).toBeVisible();
 });
 
 test('change de moteur et de modèle, et garde le choix après rechargement', async ({ page }) => {

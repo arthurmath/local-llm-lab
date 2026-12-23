@@ -2,7 +2,7 @@ import { ENGINE_LABELS } from '@lab/shared';
 import { Cpu, MonitorDot, ScrollText, Server, Square, UserRound } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { postJson } from '../lib/api.ts';
-import { formatGb, formatMs, formatNumber, formatPercent } from '../lib/format.ts';
+import { formatMs, formatNumber, formatPercent } from '../lib/format.ts';
 import { useLab } from '../lib/lab-context.tsx';
 import { findBuild } from '../lib/preferences.ts';
 
@@ -95,7 +95,8 @@ export function Pipeline() {
         <div>
           <strong>GPU {formatPercent(live?.system.gpuUtilization)}</strong>
           <span title="Mémoire GPU utilisée, sur ce que macOS lui accorde">
-            {formatGb(gpuMemory)} sur {formatNumber(catalog.hardware.gpuBudgetBytes / 1e9)} Go
+            VRAM {formatNumber(gpuMemory === null ? null : gpuMemory / 1e9, 1)} /{' '}
+            {formatNumber(catalog.hardware.gpuBudgetBytes / 1e9)} Go
           </span>
           <span className="meter" aria-hidden="true">
             <span style={{ width: `${Math.min(1, memoryRatio ?? 0) * 100}%` }} />
