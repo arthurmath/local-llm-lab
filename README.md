@@ -50,7 +50,7 @@ ollama pull hf.co/unsloth/GLM-4.7-Flash-GGUF:UD-IQ3_XXS
 ## Pages
 
 - **Discuter** : débit réel et théorique, TTFT, p95, niveau de réflexion, échantillonnage, et les candidats entre lesquels le modèle a hésité.
-- **Comparer** : six expériences, deux réglages côte à côte.
+- **Comparer** : six expériences, deux réglages côte à côte. Un essai de référence s'affiche par défaut, puis ton dernier essai, gardé dans le navigateur.
 - **Charge** : 1, 4, 16 puis 32 requêtes simultanées de n tokens.
 - **Mémoire** : combien de conversations tiennent en même temps.
 - **Modèles** : les fiches.
@@ -96,6 +96,12 @@ npm run test:e2e
 ```
 
 Les tests n'ont besoin ni du GPU ni des modèles : ils utilisent des moteurs simulés et des réponses enregistrées. Pour voir l'interface dans ce mode : `LAB_SIMULATED=1 npm start`.
+
+Pour mesurer à nouveau les essais de référence de Comparer (après avoir modifié une expérience, par exemple), avec l'app lancée sur les vrais moteurs :
+
+```bash
+npm run record:comparisons
+```
 
 ## Réglages par variables d'environnement
 

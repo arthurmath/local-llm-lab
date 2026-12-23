@@ -515,6 +515,15 @@
   white-space: pre-wrap;
 }
 
+.trial-origin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  color: var(--soft);
+  font-size: var(--small);
+}
+
 .duel {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -113,7 +113,9 @@ test('compare deux moteurs l’un après l’autre', async ({ page }) => {
   await ollama.getByText('Changer les réglages').click();
   await ollama.getByRole('slider', { name: 'Min-p' }).fill('0.1');
   await expect(ollama.getByText('min-p 0,10')).toBeVisible();
+  await expect(page.getByText('Réglages modifiés')).toBeVisible();
   await page.getByRole('button', { name: 'Lancer la comparaison' }).click();
+  await expect(page.getByText(/^Ton dernier essai/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Pourquoi' })).toBeVisible();
   for (const side of ['vLLM', 'Ollama']) {
     await expect(
@@ -122,6 +124,40 @@ test('compare deux moteurs l’un après l’autre', async ({ page }) => {
   }
   const row = page.getByRole('row', { name: /Débit réel/ });
   await expect(row.getByRole('cell').first()).toContainText('tok/s');
+});
+
+test('affiche un essai de référence par défaut dans chaque expérience', async ({ page }) => {
+  await page.goto('/#/comparer');
+  const tabs = page.getByRole('navigation', { name: 'Expériences' }).getByRole('link');
+  await expect(tabs).toHaveCount(6);
+  for (const tab of await tabs.all()) {
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByText(/^Essai de référence/).filter({ visible: true })).toHaveCount(1);
+    await expect(page.getByRole('row', { name: /Débit réel/ })).toBeVisible();
+  }
+});
+
+test('garde une comparaison en changeant d’onglet et après rechargement', async ({ page }) => {
+  await page.goto('/#/comparer/moteurs');
+  const launch = page.getByRole('button', { name: 'Lancer la comparaison' });
+  await launch.click();
+  await expect(page.getByRole('button', { name: 'Arrêter', exact: true })).toBeVisible();
+  // La comparaison continue en arrière-plan et garde le moteur pour elle.
+  await page.getByRole('link', { name: 'Température 0 ou 1,5' }).click();
+  await expect(launch).toBeDisabled();
+  await expect(launch).toBeEnabled();
+  await page.getByRole('link', { name: 'vLLM ou Ollama' }).click();
+  const vllm = page.getByRole('region', { name: 'vLLM', exact: true });
+  await expect(vllm.getByText('Je suis un moteur')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText(/^Ton dernier essai/)).toBeVisible();
+  await expect(vllm.getByText('Je suis un moteur')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Revenir à l’essai de référence' }).click();
+  await expect(page.getByText(/^Essai de référence/)).toBeVisible();
+  await expect(vllm.getByText('Je suis un moteur')).toBeHidden();
 });
 
 test('monte en charge de 1 à 32 requêtes et superpose deux essais', async ({ page }) => {

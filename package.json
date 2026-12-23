@@ -21,6 +21,7 @@
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test",
+    "record:comparisons": "node apps/web/scripts/record-comparisons.ts",
     "format": "prettier --write ."
   },
   "devDependencies": {

@@ -1,5 +1,5 @@
 import type { ThinkingLevel } from '@lab/shared';
-import { Play, Square } from 'lucide-react';
+import { Play, RotateCcw, Square } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Answer } from '../components/answer.tsx';
 import { ErrorNote, PageHeader, Segmented } from '../components/controls.tsx';
@@ -8,18 +8,37 @@ import { BuildSelect } from '../components/model-picker.tsx';
 import { SamplerSliders, THINKING_LABELS } from '../components/sampling-settings.tsx';
 import { EXPERIMENTS, type Experiment, type Variant } from '../data/experiments.ts';
 import { compareRows, requestFor, type SideResult } from '../lib/comparison.ts';
-import { formatNumber } from '../lib/format.ts';
-import { isRunning, NEW_GENERATION, runGeneration, type Generation } from '../lib/generation.ts';
+import { formatDate, formatNumber } from '../lib/format.ts';
+import { isRunning, runGeneration, type Generation } from '../lib/generation.ts';
 import { useLab } from '../lib/lab-context.tsx';
 import { defaultSampling, findBuild } from '../lib/preferences.ts';
 import { hrefOf } from '../lib/route.ts';
+import {
+  forgetComparison,
+  readComparison,
+  referenceComparison,
+  storeComparison,
+  toSavedComparison,
+  type SavedComparison,
+} from '../lib/saved-comparison.ts';
 
 type SideId = 'a' | 'b';
 const EMPTY: SideResult = { generations: [], gpuMemoryBytes: null };
+const NO_RESULTS: Record<SideId, SideResult> = { a: EMPTY, b: EMPTY };
+
+/** Ce qui a produit les résultats affichés : les champs ont pu être modifiés depuis. */
+interface Trial {
+  prompt: string;
+  variants: Record<SideId, Variant>;
+}
 
 export function ComparePage({ experimentId }: { experimentId: string | null }) {
   const experiment = EXPERIMENTS.find(({ id }) => id === experimentId) ?? EXPERIMENTS[0];
+  const [visited, setVisited] = useState<ReadonlySet<string>>(new Set());
+  const [runningId, setRunningId] = useState<string | null>(null);
   if (!experiment) return null;
+  if (!visited.has(experiment.id)) setVisited(new Set([...visited, experiment.id]));
+  const running = EXPERIMENTS.find(({ id }) => id === runningId);
   return (
     <div className="page">
       <PageHeader title="Comparer">
@@ -32,16 +51,38 @@ export function ComparePage({ experimentId }: { experimentId: string | null }) {
           </a>
         ))}
       </nav>
-      <Duel key={experiment.id} experiment={experiment} />
+      {/* Une expérience visitée reste montée : changer d'onglet ne coupe pas une comparaison en cours. */}
+      {EXPERIMENTS.filter(({ id }) => visited.has(id)).map((each) => (
+        <div key={each.id} hidden={each.id !== experiment.id}>
+          <Duel
+            experiment={each}
+            blockedBy={running && running.id !== each.id ? running.title : null}
+            onRunningChange={(active) => setRunningId(active ? each.id : null)}
+          />
+        </div>
+      ))}
     </div>
   );
 }
 
-function Duel({ experiment }: { experiment: Experiment }) {
+interface DuelProps {
+  experiment: Experiment;
+  /** Titre de l'expérience qui occupe déjà le moteur. */
+  blockedBy: string | null;
+  onRunningChange: (running: boolean) => void;
+}
+
+function Duel({ experiment, blockedBy, onRunningChange }: DuelProps) {
   const { catalog, live } = useLab();
-  const [prompt, setPrompt] = useState(experiment.prompt);
-  const [variants, setVariants] = useState({ a: experiment.a, b: experiment.b });
-  const [results, setResults] = useState({ a: EMPTY, b: EMPTY });
+  const reference = referenceComparison(experiment);
+  const [saved, setSaved] = useState(() => readComparison(catalog, experiment.id) ?? reference);
+  const [prompt, setPrompt] = useState(saved?.prompt ?? experiment.prompt);
+  const [variants, setVariants] = useState<Trial['variants']>(
+    saved?.variants ?? { a: experiment.a, b: experiment.b },
+  );
+  const [trial, setTrial] = useState<Trial>({ prompt, variants });
+  const [results, setResults] = useState<Record<SideId, SideResult>>(saved?.results ?? NO_RESULTS);
+  const [storeFailed, setStoreFailed] = useState(false);
   const [current, setCurrent] = useState<SideId | null>(null);
   const abort = useRef<AbortController | null>(null);
   const gpuMemory = useRef<number | null>(null);
@@ -51,17 +92,27 @@ function Duel({ experiment }: { experiment: Experiment }) {
   }, [live]);
   useEffect(() => () => abort.current?.abort(), []);
 
-  const setGeneration = (side: SideId, index: number, generation: Generation) =>
-    setResults((previous) => {
-      const generations = [...previous[side].generations];
-      generations[index] = generation;
-      return { ...previous, [side]: { ...previous[side], generations } };
-    });
+  const show = (comparison: SavedComparison) => {
+    setSaved(comparison);
+    setPrompt(comparison.prompt);
+    setVariants(comparison.variants);
+    setTrial(comparison);
+    setResults(comparison.results);
+  };
 
   const run = async () => {
     const controller = new AbortController();
     abort.current = controller;
-    setResults({ a: EMPTY, b: EMPTY });
+    const collected = { ...NO_RESULTS };
+    const update = (side: SideId, change: Partial<SideResult>) => {
+      collected[side] = { ...collected[side], ...change };
+      setResults({ ...collected });
+    };
+    setTrial({ prompt, variants });
+    setSaved(null);
+    setStoreFailed(false);
+    setResults(NO_RESULTS);
+    onRunningChange(true);
     // Un identifiant neuf vide le cache de préfixe : le premier envoi part vraiment à froid.
     const document = experiment.document
       ? `Dossier ${crypto.randomUUID()}\n\n${experiment.document}`
@@ -71,16 +122,30 @@ function Duel({ experiment }: { experiment: Experiment }) {
         setCurrent(side);
         const request = requestFor(catalog, variants[side], prompt, document);
         for (let index = 0; index < (experiment.repeats ?? 1); index += 1) {
-          setGeneration(side, index, NEW_GENERATION);
-          const final = await runGeneration(request, controller.signal, (g) => setGeneration(side, index, g));
+          const previous = collected[side].generations;
+          const onChange = (generation: Generation) =>
+            update(side, { generations: [...previous, generation] });
+          const final = await runGeneration(request, controller.signal, onChange);
           // Inutile de lancer la suite d'une comparaison incomplète.
           if (final.phase !== 'done') return;
         }
-        const measured = gpuMemory.current;
-        setResults((previous) => ({ ...previous, [side]: { ...previous[side], gpuMemoryBytes: measured } }));
+        update(side, { gpuMemoryBytes: gpuMemory.current });
       }
+      const comparison = toSavedComparison({
+        finishedAt: new Date().toISOString(),
+        chip: catalog.hardware.chip,
+        prompt,
+        variants,
+        results: {
+          a: withoutSession(collected.a),
+          b: withoutSession(collected.b),
+        },
+      });
+      setSaved(comparison);
+      setStoreFailed(!comparison || !storeComparison(catalog, experiment.id, comparison));
     } finally {
       setCurrent(null);
+      onRunningChange(false);
     }
   };
 
@@ -89,6 +154,10 @@ function Duel({ experiment }: { experiment: Experiment }) {
     current === null &&
     results.b.generations.length > 0 &&
     finished.every((generation) => generation.phase === 'done');
+  const outdated =
+    finished.length > 0 &&
+    current === null &&
+    (prompt !== trial.prompt || variants.a !== trial.variants.a || variants.b !== trial.variants.b);
   const missing = (['a', 'b'] as const).flatMap((side) => {
     const { buildId } = variants[side];
     return catalog.installedBuilds.includes(buildId)
@@ -113,7 +182,7 @@ function Duel({ experiment }: { experiment: Experiment }) {
           <button
             type="button"
             className="button primary"
-            disabled={prompt.trim() === '' || missing.length > 0}
+            disabled={prompt.trim() === '' || missing.length > 0 || blockedBy !== null}
             onClick={() => void run()}
           >
             <Play aria-hidden="true" /> Lancer la comparaison
@@ -132,6 +201,42 @@ function Duel({ experiment }: { experiment: Experiment }) {
       ) : null}
       {missing.length > 0 ? (
         <ErrorNote message={`Pas installé : ${missing.join(', ')}. Voir la page Modèles.`} />
+      ) : null}
+
+      {blockedBy ? (
+        <p className="hint" role="status">
+          La comparaison « {blockedBy} » est en cours : attends sa fin pour lancer celle-ci.
+        </p>
+      ) : null}
+      {storeFailed ? (
+        <ErrorNote message="Cet essai n’a pas pu être enregistré : il disparaîtra au rechargement de la page." />
+      ) : null}
+      {current === null && finished.length > 0 ? (
+        <p className="trial-origin">
+          <span>
+            {saved
+              ? `${saved === reference ? 'Essai de référence' : 'Ton dernier essai'}, ${formatDate(saved.finishedAt)} sur ${saved.chip}.`
+              : 'Essai incomplet, non enregistré.'}
+          </span>
+          {reference && saved !== reference ? (
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                forgetComparison(catalog, experiment.id);
+                setStoreFailed(false);
+                show(reference);
+              }}
+            >
+              <RotateCcw aria-hidden="true" /> Revenir à l’essai de référence
+            </button>
+          ) : null}
+        </p>
+      ) : null}
+      {outdated ? (
+        <p className="hint" role="status">
+          Réglages modifiés : les résultats affichés datent d’avant. Relance pour les mettre à jour.
+        </p>
       ) : null}
 
       <div className="duel">
@@ -153,10 +258,10 @@ function Duel({ experiment }: { experiment: Experiment }) {
             <thead>
               <tr>
                 <th scope="col">Mesure</th>
-                <th scope="col">{variants.a.label}</th>
-                <th scope="col">{variants.b.label}</th>
+                <th scope="col">{trial.variants.a.label}</th>
+                <th scope="col">{trial.variants.b.label}</th>
                 <th scope="col">
-                  {variants.b.label} face à {variants.a.label}
+                  {trial.variants.b.label} face à {trial.variants.a.label}
                 </th>
               </tr>
             </thead>
@@ -182,6 +287,12 @@ function Duel({ experiment }: { experiment: Experiment }) {
     </>
   );
 }
+
+/** Les latences de session décrivent la conversation en cours, elles n'ont plus de sens une fois relues. */
+const withoutSession = (side: SideResult): SideResult => ({
+  ...side,
+  generations: side.generations.map((generation) => ({ ...generation, session: null })),
+});
 
 interface SideProps {
   variant: Variant;
