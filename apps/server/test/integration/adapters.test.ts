@@ -8,7 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FileBenchmarkRepository } from '../../src/infra/benchmark.repository.ts';
 import { findSnapshot, loadablePath } from '../../src/infra/hf-cache.ts';
 import { OllamaEngine } from '../../src/infra/ollama.engine.ts';
+import { ggufTokenizerJson } from '../../src/infra/tokenizer.ts';
 import { VllmEngine } from '../../src/infra/vllm.engine.ts';
+import { ggufFile, tinyTokenizer } from '../fixtures/gguf.ts';
 import {
   catalog,
   collect,
@@ -95,6 +97,17 @@ describe('VllmEngine', () => {
     await expect(launch).rejects.toThrow(model.build.installCommand);
   });
 
+  it('compte les tokens sans démarrer, avec le tokenizer téléchargé', async () => {
+    const engine = engineOn(1);
+    expect(await engine.loadTokenizer(model.build.ref)).toBeNull();
+    await fakeSnapshot(model.build.ref, {
+      'model.safetensors': 'poids',
+      'tokenizer.json': JSON.stringify(ggufTokenizerJson(new Map(Object.entries(tinyTokenizer)))),
+      'tokenizer_config.json': '{}',
+    });
+    expect((await engine.loadTokenizer(model.build.ref))?.('abc')).toBe(2);
+  });
+
   it('refuse de démarrer sur un port déjà pris', async () => {
     await fakeSnapshot(model.build.ref, { 'model.safetensors': 'poids' });
     const squatter = createServer();
@@ -132,6 +145,21 @@ describe('OllamaEngine', () => {
       await engine.stop();
     }
     await expect(fetch(`http://127.0.0.1:${port}/api/version`)).rejects.toThrow();
+  });
+
+  it('compte les tokens sans démarrer, avec le vocabulaire du GGUF', async () => {
+    const engine = new OllamaEngine({ command: 'ollama', port: 1, modelsDir: directory });
+    expect(await engine.loadTokenizer('ministral-3:14b')).toBeNull();
+    const manifests = join(directory, 'manifests/registry.ollama.ai/library/ministral-3');
+    await mkdir(manifests, { recursive: true });
+    await mkdir(join(directory, 'blobs'));
+    const layers = [{ mediaType: 'application/vnd.ollama.image.model', digest: 'sha256:abc' }];
+    await writeFile(join(manifests, '14b'), JSON.stringify({ layers }));
+    await writeFile(join(directory, 'blobs', 'sha256-abc'), ggufFile(tinyTokenizer));
+    const count = await engine.loadTokenizer('ministral-3:14b');
+    // « ab » fusionne, « c » reste seul, et le token de contrôle compte pour un.
+    expect(count?.('abc<fin>')).toBe(3);
+    expect(count?.('')).toBe(0);
   });
 
   it('retrouve les modèles installés, officiels ou venus de Hugging Face', async () => {

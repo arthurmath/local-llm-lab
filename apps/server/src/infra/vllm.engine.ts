@@ -1,11 +1,17 @@
 import type { EngineLiveStats, EngineSettings } from '@lab/shared';
 import { AppError } from '../entities/errors.ts';
 import type { ServableModel } from '../entities/model.entity.ts';
-import type { EngineChunk, GenerationRequest, InferenceEngine } from '../services/engine.port.ts';
+import type {
+  EngineChunk,
+  GenerationRequest,
+  InferenceEngine,
+  TokenCounter,
+} from '../services/engine.port.ts';
 import { findExecutable } from './executable.ts';
 import { findSnapshot, loadablePath } from './hf-cache.ts';
 import { postStream } from './http-stream.ts';
 import { ProcessSupervisor } from './process.supervisor.ts';
+import { huggingFaceCounter } from './tokenizer.ts';
 
 const LOAD_TIMEOUT_MS = 300_000;
 const MAX_LOGPROBS = 20;
@@ -101,6 +107,11 @@ export class VllmEngine implements InferenceEngine {
       refs.map(async (ref) => ((await findSnapshot(this.#cacheDir, ref)) ? ref : null)),
     );
     return new Set(found.filter((ref) => ref !== null));
+  }
+
+  async loadTokenizer(ref: string): Promise<TokenCounter | null> {
+    const snapshot = await findSnapshot(this.#cacheDir, ref);
+    return snapshot ? huggingFaceCounter(snapshot) : null;
   }
 
   logs(): string[] {

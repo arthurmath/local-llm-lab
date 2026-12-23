@@ -47,8 +47,9 @@ export class ChatService {
       const generation: GenerationRequest = {
         model,
         settings: request.settings,
-        // Toujours explicite : sans prompt système, Ollama injecte celui de Mistral (550 tokens) et fausse la comparaison.
-        systemPrompt: request.systemPrompt?.trim() ? request.systemPrompt : this.#prompts.system,
+        // Vide veut dire « aucun ». Il part quand même vers le moteur, en message système vide : si ce message
+        // manque, le gabarit de Ministral injecte celui de Mistral (550 tokens).
+        systemPrompt: request.systemPrompt ?? this.#prompts.system,
         messages: request.messages,
         sampling: request.sampling,
         thinking: request.thinking !== 'off',

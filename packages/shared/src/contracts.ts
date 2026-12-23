@@ -49,17 +49,28 @@ export const chatMessageSchema = z.object({
 });
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
 
+const MAX_SYSTEM_PROMPT_CHARS = 20_000;
+
 export const chatRequestSchema = z.object({
   buildId: z.string(),
   settings: engineSettingsSchema,
   sampling: samplingSchema,
   thinking: z.enum(['off', 'low', 'medium', 'high']),
-  systemPrompt: z.string().max(20_000).optional(),
+  systemPrompt: z.string().max(MAX_SYSTEM_PROMPT_CHARS).optional(),
   /** Nombre d'alternatives renvoyées pour chaque token. 0 désactive les probabilités. */
   topLogprobs: z.number().int().min(0).max(20),
   messages: z.array(chatMessageSchema).min(1),
 });
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
+
+export const tokenCountRequestSchema = z.object({
+  buildId: z.string(),
+  text: z.string().max(MAX_SYSTEM_PROMPT_CHARS),
+});
+export interface TokenCountResponse {
+  /** `null` quand le modèle, donc son tokenizer, n'est pas téléchargé. */
+  tokens: number | null;
+}
 
 export const loadRequestSchema = z.object({ buildId: z.string(), settings: engineSettingsSchema });
 export type LoadRequest = z.infer<typeof loadRequestSchema>;

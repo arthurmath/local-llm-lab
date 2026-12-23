@@ -1,7 +1,12 @@
 import { DEFAULT_ENGINE_SETTINGS, type ChatRequest, type EngineLiveStats, type Sampling } from '@lab/shared';
 import { MODELS } from '../src/models/index.ts';
 import { CatalogService } from '../src/services/catalog.service.ts';
-import type { EngineChunk, GenerationRequest, InferenceEngine } from '../src/services/engine.port.ts';
+import type {
+  EngineChunk,
+  GenerationRequest,
+  InferenceEngine,
+  TokenCounter,
+} from '../src/services/engine.port.ts';
 
 export const VLLM_MINISTRAL = 'ministral-3-14b.vllm.4bit';
 export const OLLAMA_MINISTRAL = 'ministral-3-14b.ollama.q4_k_m';
@@ -61,6 +66,8 @@ export class ScriptedEngine implements InferenceEngine {
   readonly requests: GenerationRequest[] = [];
   launches = 0;
   stops = 0;
+  tokenizerLoads = 0;
+  tokenizer: TokenCounter | null = (text) => text.length;
   /** Remplace le lancement, par exemple pour le faire échouer ou attendre. */
   onLaunch: (signal: AbortSignal) => Promise<void> = () => Promise.resolve();
   script: (request: GenerationRequest, signal: AbortSignal) => AsyncIterable<EngineChunk> =
@@ -95,6 +102,11 @@ export class ScriptedEngine implements InferenceEngine {
 
   installedRefs(refs: readonly string[]): Promise<Set<string>> {
     return Promise.resolve(new Set(refs));
+  }
+
+  loadTokenizer(): Promise<TokenCounter | null> {
+    this.tokenizerLoads += 1;
+    return Promise.resolve(this.tokenizer);
   }
 
   logs(): string[] {

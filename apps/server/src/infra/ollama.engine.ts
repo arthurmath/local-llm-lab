@@ -1,13 +1,19 @@
-import { access } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { effectiveContextTokens, type EngineLiveStats, type EngineSettings } from '@lab/shared';
 import { AppError } from '../entities/errors.ts';
 import type { ServableModel } from '../entities/model.entity.ts';
-import type { EngineChunk, GenerationRequest, InferenceEngine } from '../services/engine.port.ts';
+import type {
+  EngineChunk,
+  GenerationRequest,
+  InferenceEngine,
+  TokenCounter,
+} from '../services/engine.port.ts';
 import { findExecutable } from './executable.ts';
 import { postStream, readError } from './http-stream.ts';
 import { ProcessSupervisor } from './process.supervisor.ts';
+import { ggufCounter } from './tokenizer.ts';
 
 const START_TIMEOUT_MS = 30_000;
 const LOAD_TIMEOUT_MS = 300_000;
@@ -24,6 +30,10 @@ interface OllamaLine {
   prompt_eval_duration?: number;
   eval_count?: number;
   logprobs?: { token: string; logprob: number; top_logprobs?: { token: string; logprob: number }[] }[];
+}
+
+interface OllamaManifest {
+  layers: { mediaType: string; digest: string }[];
 }
 
 /**
@@ -130,6 +140,16 @@ export class OllamaEngine implements InferenceEngine {
       refs.map(async (ref) => ((await exists(this.#manifestPath(ref))) ? ref : null)),
     );
     return new Set(found.filter((ref) => ref !== null));
+  }
+
+  /** Ollama n'a pas de route de tokenisation : on lit le vocabulaire dans le GGUF, que le manifeste désigne. */
+  async loadTokenizer(ref: string): Promise<TokenCounter | null> {
+    const path = this.#manifestPath(ref);
+    if (!(await exists(path))) return null;
+    const { layers } = JSON.parse(await readFile(path, 'utf8')) as OllamaManifest;
+    const weights = layers.find((layer) => layer.mediaType === 'application/vnd.ollama.image.model');
+    if (!weights) throw new Error(`Le manifeste Ollama de ${ref} ne cite aucun fichier de poids.`);
+    return ggufCounter(join(this.#modelsDir, 'blobs', weights.digest.replace(':', '-')));
   }
 
   logs(): string[] {

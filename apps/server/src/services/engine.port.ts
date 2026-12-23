@@ -27,6 +27,9 @@ export interface GenerationRequest {
   resumeAfterThinking?: string;
 }
 
+/** Nombre de tokens d'un texte brut, sans les balises de conversation. */
+export type TokenCounter = (text: string) => number;
+
 /** Ce que le domaine attend d'un moteur d'inférence, qu'il s'agisse de vLLM, d'Ollama ou d'un simulateur. */
 export interface InferenceEngine {
   /** Résout quand le modèle est chargé et prêt à répondre. */
@@ -36,6 +39,8 @@ export interface InferenceEngine {
   liveStats(): Promise<EngineLiveStats | null>;
   isAvailable(): Promise<boolean>;
   installedRefs(refs: readonly string[]): Promise<Set<string>>;
+  /** Lit le tokenizer sur le disque, moteur arrêté ou non. `null` si le modèle n'est pas téléchargé. */
+  loadTokenizer(ref: string): Promise<TokenCounter | null>;
   logs(): string[];
   /** Arrêt immédiat et synchrone, pour la sortie du processus. */
   killNow(): void;

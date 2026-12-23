@@ -62,6 +62,16 @@ test("affiche le logo de l'entreprise à gauche de chaque modèle", async ({ pag
   }
 });
 
+test('compte les tokens du prompt système pendant la frappe', async ({ page }) => {
+  const prompt = settings(page).getByRole('textbox', { name: 'Prompt système' });
+  await prompt.fill('Réponds en trois mots.');
+  await expect(settings(page).getByText('4 tokens', { exact: true })).toBeVisible();
+  await prompt.fill('Bref.');
+  await expect(settings(page).getByText('1 token', { exact: true })).toBeVisible();
+  await prompt.fill('');
+  await expect(settings(page).getByText('Aucun prompt système envoyé.')).toBeVisible();
+});
+
 test('réfléchit dans la limite du budget', async ({ page }) => {
   await settings(page).getByText('Qwen 3.5 9B', { exact: true }).click();
   await settings(page).getByText('Courte', { exact: true }).click();

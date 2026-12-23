@@ -8,6 +8,7 @@ import { EngineMark } from '../components/engine-mark.tsx';
 import { LaunchSettings } from '../components/launch-settings.tsx';
 import { Metrics } from '../components/metrics.tsx';
 import { ModelPicker } from '../components/model-picker.tsx';
+import { PromptTokens } from '../components/prompt-tokens.tsx';
 import { SamplingSettings, THINKING_LABELS } from '../components/sampling-settings.tsx';
 import { historyOf, type Turn } from '../lib/conversation.ts';
 import { formatBytes, formatNumber } from '../lib/format.ts';
@@ -226,6 +227,7 @@ export function ChatPage() {
             value={preferences.systemPrompt}
             onChange={(event) => lab.update({ systemPrompt: event.target.value })}
           />
+          <PromptTokens key={build.id} buildId={build.id} prompt={preferences.systemPrompt} />
         </section>
         <section>
           <h2>Lancement du moteur</h2>

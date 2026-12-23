@@ -113,6 +113,16 @@ describe('requêtes envoyées', () => {
     expect(body.messages).toContainEqual({ role: 'user', content: 'Que vois-tu ?', images: ['AAAA'] });
   });
 
+  it('garde un message système vide, sinon Ministral injecte celui de Mistral', () => {
+    const empty = { role: 'system', content: '' };
+    expect(toVllmBody(generationRequest(VLLM_MINISTRAL, { systemPrompt: '' })).messages).toContainEqual(
+      empty,
+    );
+    expect(toOllamaBody(generationRequest(OLLAMA_MINISTRAL, { systemPrompt: '' })).messages).toContainEqual(
+      empty,
+    );
+  });
+
   it('active la réflexion dans le gabarit de chaque moteur', () => {
     expect(toVllmBody(generationRequest(VLLM_QWEN, { thinking: true }))).toMatchObject({
       chat_template_kwargs: { enable_thinking: true },

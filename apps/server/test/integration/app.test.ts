@@ -16,6 +16,7 @@ import { BenchmarkService } from '../../src/services/benchmark.service.ts';
 import { ChatService } from '../../src/services/chat.service.ts';
 import { EngineService } from '../../src/services/engine.service.ts';
 import { TelemetryService } from '../../src/services/telemetry.service.ts';
+import { TokenService } from '../../src/services/token.service.ts';
 import { BANDWIDTH, catalog, chatRequest, GPU_BUDGET, OLLAMA_MINISTRAL, VLLM_MINISTRAL } from '../helpers.ts';
 
 let app: FastifyInstance;
@@ -39,6 +40,7 @@ beforeEach(async () => {
       prompts: { system: 'Système', budgetReached: 'Fin.' },
       bandwidthBytesPerSecond: BANDWIDTH,
     }),
+    tokens: new TokenService(adapters, catalog),
     benchmark: new BenchmarkService({
       engines,
       store: new FileBenchmarkRepository(join(directory, 'essais.json')),
@@ -110,6 +112,14 @@ describe('API', () => {
     });
     expect(loaded.json()).toMatchObject({ phase: 'ready' });
     expect((await post('/api/engine/stop', {})).json()).toMatchObject({ phase: 'idle', buildId: null });
+  });
+
+  it('compte les tokens d’un texte sans charger de moteur', async () => {
+    const counted = await post('/api/tokens', { buildId: VLLM_MINISTRAL, text: 'Sois bref et clair.' });
+    expect(counted.json()).toEqual({ tokens: 4 });
+    expect((await post('/api/engine/stop', {})).json()).toMatchObject({ phase: 'idle' });
+    expect((await post('/api/tokens', { buildId: 'inconnu', text: 'a' })).statusCode).toBe(404);
+    expect((await post('/api/tokens', { buildId: VLLM_MINISTRAL })).statusCode).toBe(400);
   });
 
   it('explique ce qui ne va pas dans une requête', async () => {

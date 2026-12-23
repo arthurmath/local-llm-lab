@@ -1,6 +1,11 @@
 import type { EngineLiveStats, EngineName, EngineSettings, Hardware, SystemStats } from '@lab/shared';
 import type { ServableModel } from '../entities/model.entity.ts';
-import type { EngineChunk, GenerationRequest, InferenceEngine } from '../services/engine.port.ts';
+import type {
+  EngineChunk,
+  GenerationRequest,
+  InferenceEngine,
+  TokenCounter,
+} from '../services/engine.port.ts';
 import type { SystemProbe } from '../services/system.port.ts';
 
 const TOKEN_MS = 4;
@@ -85,6 +90,10 @@ export class SimulatedEngine implements InferenceEngine {
 
   installedRefs(refs: readonly string[]): Promise<Set<string>> {
     return Promise.resolve(new Set(refs.filter((ref) => !/6bit|8bit/.test(ref))));
+  }
+
+  loadTokenizer(): Promise<TokenCounter> {
+    return Promise.resolve((text) => words(text).length);
   }
 
   logs(): string[] {

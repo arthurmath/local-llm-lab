@@ -15,6 +15,7 @@ import { ChatService } from './services/chat.service.ts';
 import type { InferenceEngine } from './services/engine.port.ts';
 import { EngineService } from './services/engine.service.ts';
 import { TelemetryService } from './services/telemetry.service.ts';
+import { TokenService } from './services/token.service.ts';
 
 const config = readConfig(process.env);
 const simulated = config.LAB_SIMULATED === '1';
@@ -50,6 +51,7 @@ const app = await createApp({
     prompts: { system: defaultSystemPrompt, budgetReached: await prompt('budget-reached') },
     bandwidthBytesPerSecond,
   }),
+  tokens: new TokenService(adapters, catalog),
   benchmark: new BenchmarkService({
     engines,
     store: new FileBenchmarkRepository(join(config.LAB_DATA_DIR, 'benchmarks.json')),

@@ -36,8 +36,8 @@ export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T>
   return (await (await request(path, signal ? { signal } : {})).json()) as T;
 }
 
-export async function postJson<T>(path: string, body: unknown): Promise<T> {
-  return (await (await request(path, post(body))).json()) as T;
+export async function postJson<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  return (await (await request(path, post(body, signal))).json()) as T;
 }
 
 export async function remove(path: string): Promise<void> {

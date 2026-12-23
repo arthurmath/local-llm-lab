@@ -4,12 +4,14 @@ import {
   benchmarkRequestSchema,
   chatRequestSchema,
   loadRequestSchema,
+  tokenCountRequestSchema,
   type BenchmarkEvent,
   type CatalogResponse,
   type ChatEvent,
   type EngineName,
   type Hardware,
   type LiveSnapshot,
+  type TokenCountResponse,
 } from '@lab/shared';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import { z } from 'zod';
@@ -20,6 +22,7 @@ import type { ChatService } from '../services/chat.service.ts';
 import type { InferenceEngine } from '../services/engine.port.ts';
 import type { EngineService } from '../services/engine.service.ts';
 import type { SystemProbe } from '../services/system.port.ts';
+import type { TokenService } from '../services/token.service.ts';
 import { sendEvents } from './ndjson.ts';
 
 const LIVE_INTERVAL_MS = 1000;
@@ -32,6 +35,7 @@ export interface AppDependencies {
   engines: EngineService;
   adapters: Record<EngineName, InferenceEngine>;
   chat: ChatService;
+  tokens: TokenService;
   benchmark: BenchmarkService;
   probe: SystemProbe;
   hardware: Hardware;
@@ -112,6 +116,11 @@ export async function createApp(deps: AppDependencies): Promise<FastifyInstance>
   app.post('/api/chat', (request, reply) => {
     const body = chatRequestSchema.parse(request.body);
     return sendEvents(reply, (signal) => withErrors<ChatEvent>(deps.chat.chat(body, signal)));
+  });
+
+  app.post('/api/tokens', async (request): Promise<TokenCountResponse> => {
+    const { buildId, text } = tokenCountRequestSchema.parse(request.body);
+    return { tokens: await deps.tokens.count(buildId, text) };
   });
 
   app.post('/api/benchmarks', (request, reply) => {

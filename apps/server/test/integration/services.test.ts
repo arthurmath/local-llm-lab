@@ -5,6 +5,7 @@ import { ChatService } from '../../src/services/chat.service.ts';
 import type { EngineChunk } from '../../src/services/engine.port.ts';
 import { EngineService } from '../../src/services/engine.service.ts';
 import { TelemetryService } from '../../src/services/telemetry.service.ts';
+import { TokenService } from '../../src/services/token.service.ts';
 import {
   BANDWIDTH,
   catalog,
@@ -126,6 +127,11 @@ describe('ChatService', () => {
       session: { totalMs: { count: 1 } },
     });
     expect(vllm.requests[0]?.systemPrompt).toBe('Prompt par défaut');
+  });
+
+  it('n’envoie aucun prompt système quand il est vide, au lieu de celui par défaut', async () => {
+    await collect(chatWith().chat(chatRequest({ systemPrompt: '' }), never));
+    expect(vllm.requests[0]?.systemPrompt).toBe('');
   });
 
   it('coupe la réflexion au budget, puis reprend pour obtenir la réponse', async () => {
@@ -254,5 +260,23 @@ describe('BenchmarkService', () => {
     await collect(serviceWith(store).run(request, abort.signal));
     expect(runs).toEqual([]);
     await expect(engines.acquire(OLLAMA_MINISTRAL, settings)).resolves.toBeDefined();
+  });
+});
+
+describe('TokenService', () => {
+  it('ne charge le tokenizer qu’une fois par modèle, sans lancer de moteur', async () => {
+    const tokens = new TokenService({ vllm, ollama }, catalog);
+    expect(
+      await Promise.all([tokens.count(VLLM_MINISTRAL, 'abc'), tokens.count(VLLM_MINISTRAL, 'a')]),
+    ).toEqual([3, 1]);
+    expect(vllm).toMatchObject({ tokenizerLoads: 1, launches: 0 });
+  });
+
+  it('réessaie quand le modèle a été téléchargé entre-temps', async () => {
+    const tokens = new TokenService({ vllm, ollama }, catalog);
+    vllm.tokenizer = null;
+    expect(await tokens.count(VLLM_MINISTRAL, 'abc')).toBeNull();
+    vllm.tokenizer = (text) => text.length;
+    expect(await tokens.count(VLLM_MINISTRAL, 'abc')).toBe(3);
   });
 });
